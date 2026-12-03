@@ -97,6 +97,10 @@ Ties to `model.json` **[gate]**:
   and their `from` states are exactly its `from` (`"*"` matches `"*"`). A
   transition that only produces an effect (`to: null`) has no `ref`.
 - Every invariant names in `ref` the catalogued `I-n` it formalizes.
+- The model of a recommended fix (`formal/<machine>-fix.model.json`, A4)
+  keeps `machine_ref` and the invariant `ref`s, but differs from the code by
+  design: its states and transitions are not tied to `model.json`. It needs
+  the model of the current code beside it, `formal/<machine>.model.json`.
 
 Field rules:
 
@@ -181,8 +185,9 @@ execution is allowed, conformance (B4) is `conformant`.
 
 1. Write the model of the recommended fix,
    `formal/<machine>-fix.model.json` (the current model with the guard,
-   dedup policy or effect the recommendation changes), and confirm with
-   `check_model.py` that it holds up to the bound.
+   dedup policy or effect the recommendation changes; keep that exact
+   suffix, which tells G2 it is a fix), and confirm with `check_model.py`
+   that it holds up to the bound, into `formal/<machine>-fix.check.json`.
 2. `python3 <skill-dir>/scripts/model_to_lean.py emit formal/<machine>-fix.model.json --only <id> --out formal/<machine>-<id>.lean`
    writes core Lean 4 (no Mathlib) with the theorem and `sorry` between
    `-- BEGIN PROOF <id>` and `-- END PROOF <id>`.

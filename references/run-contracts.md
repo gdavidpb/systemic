@@ -174,7 +174,9 @@ rest of the previous workspace, including any older `prior/`.
   `machine_ref` is an `M-n`, its built states are states of that machine,
   each status-changing transition names in `ref` the `T-n` it formalizes
   (same `to`, same `from` states), and each invariant names its `I-n`
-  **[gate]**.
+  **[gate]**. A fix model, `formal/<machine>-fix.model.json`, keeps the
+  `machine_ref` and invariant refs but not the state and transition ties,
+  and needs `formal/<machine>.model.json` beside it **[gate]**.
 
 ## `checks.json` — F3
 

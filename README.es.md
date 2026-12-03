@@ -130,6 +130,7 @@ que recibe el lector.
 | Diagramas de estados y matrices estado × operador | Solo en el análisis interno | Incluidos cuando aplican |
 | Teoría TGS y diagnóstico por número de comprobación | Se omiten | Se incluyen |
 | Cobertura de las doce comprobaciones | Se realiza internamente; se reportan límites relevantes | Tabla completa de veredictos |
+| Nivel de evidencia, test reproductor y cómo se comprobó | Sí, en palabras simples | Sí, con modelo, cota, conformidad y estado de la prueba |
 
 ### Elegir el modo de salida
 
@@ -196,6 +197,33 @@ un cambio explícito de contrato; trasladar código a un servicio no disponible
 deja un antecedente no verificado. Se reportan los cuatro conteos, incluidos
 los ceros.
 
+### Los hallazgos llevan evidencia ejecutable
+
+Las citas son el piso, no el techo. Cuando el material lo permite, cada
+hallazgo sube por una escalera de evidencia explícita:
+
+| Nivel | Significa |
+|---|---|
+| `textual` | El código o documento citado, releído, muestra el defecto. |
+| `model-checked (k)` | La máquina de estados extraída se rompe en a lo sumo `k` eventos — duplicados, reordenados, reintentados o repetidos — y la secuencia está ubicada en el código. Nunca se llama prueba. |
+| `reproduced` | Un test ejecutado contra tu código sin modificar falla en el comportamiento esperado. El test va embebido en el reporte para que cualquiera lo vuelva a correr. |
+| `proved (unbounded)` | Opcional, solo si `lean` está instalado: el modelo de la corrección recomendada se prueba en Lean para cualquier orden y número de reentregas, y la misma prueba debe fallar sobre el modelo actual. |
+
+Cómo funciona: la skill escribe el ciclo de vida como `model.json` dos veces
+— una desde lo que la documentación **declara**, otra desde lo que el código
+**construye** — y un script sin dependencias los compara y explora toda
+secuencia corta de eventos. Los tests reproductores, las corridas de
+conformidad que comparan paso a paso el modelo con el código real, la
+verificación de la corrección sobre una copia y los archivos Lean viven en un
+directorio scratch: **tu código nunca se modifica**. Un test que pasa cuando
+se esperaba que fallara refuta el hallazgo en lugar de adornarlo. Los
+hallazgos que no se pueden ejecutar (documentos de diseño, servicios externos)
+siguen en el reporte, marcados como no confirmados por ejecución y con el
+motivo. `functional` lo explica en palabras simples («lo reprodujimos
+ejecutando el código»); `full` agrega la cota, el modelo y el estado de la
+prueba. La teoría detrás de cada nivel está en
+[`references/formal-foundations.md`](references/formal-foundations.md).
+
 ## Un ejemplo en modo full
 
 Corrida contra un módulo de pedidos deliberadamente roto
@@ -251,8 +279,15 @@ references/
   checks.md                   cómo detectar cada uno de los 12, se lee en la fase 2
   output-functional.md        formato funcional (predeterminado)
   output-full.md              formato sistémico detallado
+  execution.md                esquema del modelo, scripts, reproductores, protocolo de prueba
+  formal-foundations.md       la investigación detrás de la escalera de evidencia
+scripts/                      solo stdlib, salida JSON
+  systemic_model.py           carga y simulación del modelo
+  check_model.py              chequeos estructurales y exploración acotada de eventos
+  run_repro.py                ejecuta reproductores y la conformidad modelo-código
+  model_to_lean.py            codificación en Lean 4 core y aceptación de la prueba
 evals/
-  evals.json                  13 evals con aserciones
+  evals.json                  19 evals con aserciones
   fixtures/orders/            módulo de código con 9 defectos sembrados
   fixtures/rental-doc/        documento de diseño con 7 defectos sembrados
   fixtures/booking-saga/      saga con compensaciones: fallo parcial y bucles
@@ -261,12 +296,15 @@ evals/
   fixtures/rerun/             un reporte previo: siembra la eval de re-auditoría
   fixtures/rerun-external/    sucesor ausente: re-auditoría no verificada
   fixtures/independent-ledgers/ causas separadas e impacto acotado
+  models/                     modelos, un golden de Lean y una prueba real
+  adapters/                   un adaptador de conformidad de ejemplo
   test_adversarial_fixtures.py contraejemplos ejecutables de las fixtures
+  test_scripts.py             pruebas unitarias de los scripts
 ```
 
 ## Evals
 
-`evals/evals.json` tiene trece casos con aserciones explícitas:
+`evals/evals.json` tiene diecinueve casos con aserciones explícitas:
 
 1. **seeded-defects-code** — 9 defectos sembrados en un módulo Python.
 2. **design-doc-only** — un documento de diseño sin código; verifica que la
@@ -305,13 +343,31 @@ evals/
 13. **functional-re-audit-from-full** — un reporte full anterior no cambia el
     modo predeterminado ni borra un antecedente no verificable.
 
+14. **executable-evidence-full** — los defectos de pedidos con reproductores
+    ejecutados contra la fixture sin modificar, resultados acotados del modelo
+    y una tabla de artefactos de verificación.
+15. **executable-evidence-functional-es** — las trampas de facturas refutadas
+    por tests que pasan, los defectos reales reproducidos, todo explicado en
+    español llano sin nombres de métodos.
+16. **design-doc-not-executable** — una entrada solo de diseño nunca afirma
+    haber ejecutado nada.
+17. **executable-restraint-clean** — el control limpio: sin contraejemplos,
+    sin hallazgos reproducidos, una cota en lugar de una prueba.
+18. **re-audit-not-executable-external** — un doble del servicio externo no es
+    evidencia de su comportamiento real.
+19. **optional-proof-tier** — pruebas en Lean solo a través del chequeo de
+    aceptación, sobre el modelo de la corrección y con el mutante rechazado;
+    sin Lean, «no intentada».
+
 Sustituye `<SKILL_DIR>` por la ruta absoluta de la skill al correrlas.
 Las evals 8, 9 y 13 requieren sembrar primero su reporte previo en el directorio
-aislado de trabajo; el setup está documentado en `evals/evals.json`. Los casos
-1–10 piden `full`; los casos 11–13 ejercitan la selección y el historial entre
-modos.
+aislado de trabajo; el setup está documentado en `evals/evals.json`, y la 18
+usa el mismo setup que la 9. Los casos 1–10 piden `full`; los casos 11–13
+ejercitan la selección y el historial entre modos; los 14–19 ejercitan la
+evidencia ejecutable, y todos verifican que no aparezca ningún archivo dentro
+de los directorios de fixtures.
 
-Ejecuta los contraejemplos de las fixtures con:
+Ejecuta los contraejemplos de las fixtures y las pruebas de los scripts con:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s evals -p 'test_*.py' -v

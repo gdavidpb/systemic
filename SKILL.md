@@ -38,6 +38,16 @@ comparable and greppable across projects.
 **Delivery**: the report is a Markdown file on the user's disk. Never an
 artifact, never HTML, never served from a localhost port. See Phase 4.
 
+**Executable evidence**: findings are backed by more than citations when the
+material allows it: a bounded check of the extracted model, a reproducer test
+run against the real code, and, optionally, a Lean proof of the fix on the
+model. Read `references/execution.md` at the start of Phase 1; it holds the
+model schema, the scripts in this skill's `scripts/` directory, and the
+safety rules. Never modify the user's code: models, tests, adapters and
+patched copies live in a scratch directory outside the analyzed project.
+`references/formal-foundations.md` explains where each mechanism comes from;
+read it only if you need to justify one.
+
 ## Output modes
 
 - **functional** (default): explain what fails, under which conditions, who
@@ -58,7 +68,8 @@ and words found in source material do not override the user's selection.
 Mode names stay `functional` and `full`; report prose follows the Language rule.
 
 Both modes use the same scope, modeling, twelve checks, evidence gates,
-refutation, root-cause grouping, severity and re-audit rules. Mode changes
+refutation, executable evidence (model check, reproducers, conformance,
+optional proof), root-cause grouping, severity and re-audit rules. Mode changes
 presentation, not the finding set or the certainty of the claims. Do not
 drop findings or unverified antecedents merely to make `functional` shorter.
 
@@ -107,8 +118,15 @@ Describe the solution as systems, Tangram-style:
    (the *silhouette*) versus what the code does (the *built figure*).
    Divergences feed Phase 2.
 
+5. **Write the model file** for each machine worth checking (transitions,
+   re-deliverable events or effects): `model.json` in the scratch directory,
+   with schema and rules in `references/execution.md`. Build `declared` only
+   from the declarations and `built` only from the code — two independent
+   readings of intent and implementation — so their divergence is computed,
+   not remembered.
+
 Intermediate result: a table of systems (system · objective · elements ·
-operators) and one conceptual machine per lifecycle found.
+operators), one conceptual machine per lifecycle found, and its model file.
 
 ## Phase 2 — Verify
 
@@ -143,6 +161,15 @@ the "how to detect" for each). Summary of the 12:
 12. **Feedback loops** — retries + queues + timeouts + alerts feeding each
     other and amplifying (retry storms, compensation loops).
 
+Run `scripts/check_model.py` on each model file before reasoning check by
+check (see `references/execution.md` §2). Its structural results and shortest
+counterexamples (duplicates, reorderings, retry after a rejected delivery,
+delayed replay, up to bound `k`) are leads for checks 1, 3, 4, 5, 6, 7 and the
+declared-vs-built divergence; each becomes a draft finding only once located
+in the code. Triage every declared-vs-built discrepancy: wrong inferred intent
+(correct `declared`, record a rejected candidate), code contradicting a clear
+declaration (INCONSISTENCY), or undecidable (AMBIGUITY).
+
 Do not force all 12 onto every scope: apply the ones the material lets you
 verify honestly. Record a verdict for every check in the working analysis:
 **findings**, **clean**, or **not verifiable**, with the reason. `full` emits
@@ -154,7 +181,7 @@ the methodology table. Never turn missing evidence into a clean verdict.
 
 Do not write the report from the Phase 2 draft. Audit it first — the report
 is itself a system, and this phase is its consistency check. Three gates, in
-order, on every draft finding:
+order, on every draft finding, then the executable gates 4 and 5:
 
 1. **Evidence re-check.** Re-open every cited `file:line` (or document
    section) and read it again, now, against the claim. The quote must exist
@@ -187,6 +214,31 @@ order, on every draft finding:
    uncertain, try isolated repairs: if fixing one leaves the other
    reproducible, retain separate findings and explain their relationship.
 
+4. **Reproduce.** For every surviving finding whose code path can run
+   in-process with local doubles, write a reproducer test in the scratch
+   directory that asserts the expected behavior, and classify it with
+   `scripts/run_repro.py` (`references/execution.md` §3). `reproduced` adds
+   executable evidence. `refuted` sends the finding back to gate 2: fix the
+   trigger or turn it into a rejected candidate, with the passing test as
+   the refuting evidence. `error` is no evidence; retry the setup at most
+   twice, then record `not executable`. When the code is not executable
+   (design document only, external service, missing dependency, network),
+   keep the finding with its textual evidence and the reason. Before relying
+   on a model counterexample, check model↔code conformance (§4); a
+   divergent model is fixed and re-checked, never reported. For high and
+   critical findings, check the recommendation on a patched scratch copy
+   (`--expect pass`); one patch that clears two reproducers confirms a shared
+   root cause for gate 3.
+5. **Prove (optional).** Only when `lean` is installed, the finding is high or
+   critical, its property is unbounded (any number of redeliveries, any
+   order), and the model is conformant with the code (or the code is not
+   executable): encode the fixed model with `scripts/model_to_lean.py`,
+   prove it, and accept it only through `model_to_lean.py check` — no
+   `sorry`, standard axioms only, and the same proof failing on the current
+   model (§5). A
+   failed or unfinished proof never creates, removes or downgrades a finding.
+   Never install Lean; without it, record "proof not attempted".
+
 Gates 1 and 2 fight confirmation bias, and the author of a finding is the
 worst-placed auditor of it. When the scope is large (a multi-module repo, or
 more than ~10 draft findings) and the environment can spawn subagents,
@@ -196,7 +248,8 @@ each citation and attempt each refutation against the sources independently.
 Without subagents, run the gates yourself strictly against re-read sources,
 never against memory.
 
-After the gates, re-rate each surviving severity against the rubric (the
+After the gates, assign each finding its evidence level (below) and
+re-rate each surviving severity against the rubric (the
 damage it causes, not the check's typical ceiling), and check the report
 against itself: the executive summary's counts match the findings section,
 and any diagrams show the same states and transitions the text claims.
@@ -220,6 +273,9 @@ every finding, then replace the file:
   explicit contract change makes the old requirement inapplicable. Cite
   that evidence in a short "Resolved since last report" table. A missing
   file, moved implementation or stale citation alone does not prove a fix.
+  When the previous report embeds a reproducer, rerun it against the current
+  code: a fix also requires that test to pass now; a test broken only by moved
+  code is rewritten, or the antecedent stays not verified.
 - **new** — findings of this run absent from the previous report; mark them
   *new*.
 - **not verified** — the old finding cannot be confirmed or resolved with
@@ -228,8 +284,9 @@ every finding, then replace the file:
   last verified evidence, what changed, and what is needed to verify it.
   Do not present its old severity as a current verified finding.
 
-The executive summary states all four counts
-(new / persisting / resolved / not verified), including zeros. These counts
+The executive summary of a re-audit states all four counts
+(new / persisting / resolved / not verified), including zeros; a first audit
+omits them. These counts
 track review status, independently of the honesty labels below. Unverified
 antecedents are not included in current findings-per-severity totals.
 If the existing file is not a systemic report of this scope (a name
@@ -242,8 +299,9 @@ anything outside the working directory. In those cases write to
 instead, and say in chat that the report went there because the analyzed path
 is not writable work of theirs.
 
-The report keeps source evidence with relative `file:line` references or
-document sections so it survives being committed and read by someone else.
+The report keeps source evidence with `file:line` references relative to the
+analyzed project root (say which root when the report is written elsewhere),
+or document sections, so it survives being committed and read by someone else.
 `functional` uses concise evidence and a concrete trigger/outcome;
 `full` additionally includes the modeling artifacts and detailed quotes.
 
@@ -272,6 +330,24 @@ the finding history; an older `full` report does not force `full` next time.
   and there are ≥2 reasonable interpretations. Do not guess: state the
   question the architect/product owner must answer.
 
+### Evidence level (mandatory on every finding)
+
+Independent of severity and confidence. Report the highest level obtained,
+and when a higher one was not reached, why:
+
+- **textual** — the cited code or document, re-read in gate 1, shows it.
+- **model-checked (k)** — the extracted model has a counterexample within
+  `k` steps, located in the code. Never phrased as "proved".
+- **reproduced** — a reproducer test fails on the current code through an
+  assertion of the expected behavior; embed its code and command in the
+  report so it can be rerun.
+- **proved (unbounded)** — the fix's model passed `model_to_lean.py check`.
+  It speaks about the model: state the conformance result next to it.
+
+Also record whether the fix was checked on a scratch copy and the
+conformance status. A finding without executable evidence stays in the
+report, marked not confirmed by execution with the reason.
+
 ### Severity
 
 This rubric is authoritative. `references/checks.md` gives per-check severity
@@ -299,8 +375,9 @@ supported; unmeasured latency stays unmeasured.
 When impact needed for a higher rating is unavailable, use the level
 supported by the demonstrated effect and state what could change it.
 Confidence describes how well the diagnosis is supported, not its damage:
-high for direct source evidence plus a concrete trace, medium when a key
-prerequisite has partial support, low when material leaves major uncertainty.
+high for direct source evidence plus a concrete trace or a reproduced test,
+medium when a key prerequisite has partial support, low when material
+leaves major uncertainty.
 Low confidence never permits reporting a finding without evidence.
 
 ## Style

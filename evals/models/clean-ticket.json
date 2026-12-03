@@ -1,0 +1,29 @@
+{
+  "schema": "systemic-model/1",
+  "machine": "ticket",
+  "declared": {
+    "states": ["open", "assigned", "resolved", "closed"],
+    "initial": "open",
+    "terminal": ["closed"],
+    "transitions": [
+      {"operator": "assign", "from": ["open"], "to": "assigned", "source": "README.md#Operations"},
+      {"operator": "unassign", "from": ["assigned"], "to": "open", "source": "README.md#Operations"},
+      {"operator": "resolve", "from": ["assigned"], "to": "resolved", "source": "README.md#Operations"},
+      {"operator": "reopen", "from": ["resolved"], "to": "assigned", "source": "README.md#Operations"},
+      {"operator": "close", "from": ["resolved"], "to": "closed", "source": "README.md#Operations"}
+    ]
+  },
+  "built": {
+    "states": ["open", "assigned", "resolved", "closed"],
+    "initial": "open",
+    "terminal": ["closed"],
+    "transitions": [
+      {"operator": "assign", "from": ["open"], "to": "assigned", "source": "models.py:12"},
+      {"operator": "unassign", "from": ["assigned"], "to": "open", "source": "models.py:13"},
+      {"operator": "resolve", "from": ["assigned"], "to": "resolved", "source": "models.py:14"},
+      {"operator": "reopen", "from": ["resolved"], "to": "assigned", "source": "models.py:15"},
+      {"operator": "close", "from": ["resolved"], "to": "closed", "source": "models.py:16"}
+    ]
+  },
+  "invariants": []
+}

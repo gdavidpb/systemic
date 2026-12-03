@@ -126,6 +126,7 @@ refutation. The difference is the explanation presented to the reader.
 | State diagrams and state × operator matrices | Internal analysis only | Included when applicable |
 | GST theory and numbered check diagnosis | Omitted | Included |
 | Twelve-check coverage | Performed internally; material limits reported | Full verdict table |
+| Evidence level, reproducer test and how it was confirmed | Yes, in plain words | Yes, with model, bound, conformance and proof status |
 
 ### Choose the output mode
 
@@ -186,6 +187,31 @@ run. Resolution requires current evidence of correction or an explicit
 contract change; moving code to an unavailable service leaves an unverified
 antecedent. All four status counts are reported, including zeros.
 
+### Findings carry executable evidence
+
+Citations are the floor, not the ceiling. When the material allows it, each
+finding climbs an explicit evidence ladder:
+
+| Level | Means |
+|---|---|
+| `textual` | The cited code or document, re-read, shows the defect. |
+| `model-checked (k)` | The extracted state machine breaks within `k` events — duplicated, reordered, retried or replayed — and the sequence is located in the code. Never called a proof. |
+| `reproduced` | A test run against your unmodified code fails on the expected behavior. The test is embedded in the report so anyone can rerun it. |
+| `proved (unbounded)` | Optional, only if `lean` is installed: the model of the recommended fix is proved in Lean for any order and number of redeliveries, and the same proof must fail on the current model. |
+
+How it works: the skill writes the lifecycle as a `model.json` twice — once
+from what the docs **declare**, once from what the code **builds** — and a
+stdlib script diffs them and explores every short event sequence. Reproducer
+tests, conformance runs that compare the model with the real code step by
+step, fix checks on a patched copy and Lean files all live in a scratch
+directory: **your code is never modified**. A test that unexpectedly passes
+refutes the finding instead of decorating it. Findings that cannot run
+(design documents, external services) stay in the report, marked as not
+confirmed by execution and why. `functional` explains all this in plain words
+("we reproduced it by running the code"); `full` adds the bound, the model
+and the proof status. The theory behind each rung is in
+[`references/formal-foundations.md`](references/formal-foundations.md).
+
 ## A full-mode example
 
 Run against a deliberately broken orders module ([`evals/fixtures/orders/`](evals/fixtures/orders/)),
@@ -240,8 +266,15 @@ references/
   checks.md                   how to detect each of the 12, loaded in phase 2
   output-functional.md        functional report format (default)
   output-full.md              detailed systemic report format
+  execution.md                model schema, scripts, reproducers, proof protocol
+  formal-foundations.md       the research behind the evidence ladder
+scripts/                      stdlib only, JSON output
+  systemic_model.py           model loader and simulator
+  check_model.py              structural checks and bounded event exploration
+  run_repro.py                runs reproducers and model-to-code conformance
+  model_to_lean.py            core Lean 4 encoding and proof acceptance check
 evals/
-  evals.json                  13 evals with assertions
+  evals.json                  19 evals with assertions
   fixtures/orders/            a code module with 9 seeded defects
   fixtures/rental-doc/        a design document with 7 seeded flaws
   fixtures/booking-saga/      a compensating saga: partial failure and loops
@@ -250,12 +283,15 @@ evals/
   fixtures/rerun/             a previous report: seeds the re-audit eval
   fixtures/rerun-external/    a missing successor: unverified re-audit
   fixtures/independent-ledgers/ separate causes and bounded impact
+  models/                     fixture models, a Lean golden and a real proof
+  adapters/                   a worked conformance adapter
   test_adversarial_fixtures.py executable fixture counterexamples
+  test_scripts.py             unit tests for the scripts
 ```
 
 ## Evals
 
-`evals/evals.json` holds thirteen cases with explicit assertions:
+`evals/evals.json` holds nineteen cases with explicit assertions:
 
 1. **seeded-defects-code** — 9 planted flaws in a Python module, self-contained.
 2. **design-doc-only** — a design document with no code; verifies the skill
@@ -291,12 +327,30 @@ evals/
 13. **functional-re-audit-from-full** — an older full report does not override
     the default or erase an unverified antecedent.
 
+14. **executable-evidence-full** — the orders defects with reproducers run
+    against the unmodified fixture, bounded model results and a verification
+    artifacts table.
+15. **executable-evidence-functional-es** — the invoice traps refuted by
+    passing tests, the real defects reproduced, everything explained in plain
+    Spanish without method names.
+16. **design-doc-not-executable** — a design-only input never claims to have
+    run anything.
+17. **executable-restraint-clean** — the clean control: no counterexample,
+    no reproduced finding, a bound instead of a proof.
+18. **re-audit-not-executable-external** — a doubled external service is not
+    evidence of its real behavior.
+19. **optional-proof-tier** — Lean proofs only through the acceptance check,
+    on the fix's model, with the mutant rejected; without Lean, "not
+    attempted".
+
 Substitute the skill's absolute path for `<SKILL_DIR>` when running them.
 Evals 8, 9 and 13 require seeding their previous report into the isolated working
-directory first; the setup is documented in `evals/evals.json`. Cases 1–10 explicitly request
-`full`; 11–13 exercise output selection and history across modes.
+directory first; the setup is documented in `evals/evals.json`, and 18 uses the
+same setup as 9. Cases 1–10 explicitly request `full`; 11–13 exercise output
+selection and history across modes; 14–19 exercise executable evidence, and
+every one of them checks that no file appears inside the fixture directories.
 
-Run the executable fixture counterexamples with:
+Run the executable fixture counterexamples and the script tests with:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s evals -p 'test_*.py' -v

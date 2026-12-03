@@ -58,6 +58,8 @@ TECHNIQUE_FIT = {
     "algebraic": {"metamorphic", "property"},
 }
 SUITE_STATUS = {"in_scope", "absent", "out_of_scope"}
+EVIDENCE_LEVELS = {"textual", "model_checked", "reproduced"}
+FIX_EVIDENCE = {"checked", "proved"}
 # Techniques whose label must be visible in the code of the test: its body and
 # decorators, with comments, string literals and its own name removed. A word in a test name, a docstring or a comment proves nothing
 # about what the test does. references/run-contracts.md lists the same markers;
@@ -470,6 +472,113 @@ def g1(ctx):
     return e
 
 
+# ---------------------------------------------------------------- formal model
+
+def formal_models(ctx):
+    """The formal models of the run: formal/*.model.json, parsed as JSON."""
+    folder = ctx.run_dir / "formal"
+    found = []
+    for path in sorted(folder.glob("*.model.json")) if folder.is_dir() else []:
+        try:
+            found.append((path, json.loads(path.read_text(encoding="utf-8"))))
+        except (OSError, ValueError) as exc:
+            found.append((path, exc))
+    return found
+
+
+def check_formal(ctx, model, e):
+    """Each formal model follows its schema and is tied to the F2 model (references/execution.md)."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from systemic_model import ModelError, parse_model
+    except ImportError as exc:  # the scripts ship together; this is a broken install
+        e.append(f"G2 formal/: cannot load systemic_model.py: {exc}")
+        return
+    machines = {m.get("id"): m for m in model.get("machines") or [] if isinstance(m, dict)}
+    invariants = set(ids(model.get("invariants"), "I-"))
+    for path, raw in formal_models(ctx):
+        where = f"formal/{path.name}"
+        if isinstance(raw, Exception):
+            e.append(f"G2 {where}: not valid JSON: {raw}")
+            continue
+        try:
+            parse_model(raw)
+        except ModelError as exc:
+            e.append(f"G2 {where}: {exc}")
+            continue
+        machine = machines.get(raw.get("machine_ref"))
+        if machine is None:
+            e.append(f"G2 {where}.machine_ref: must name a machine of model.json, found {raw.get('machine_ref')!r}")
+            continue
+        known = set(machine.get("states") or [])
+        built = raw["built"]
+        outside = sorted({s for s in built["states"] if s not in known}
+                         | {t.get("to") for t in built.get("transitions", []) if t.get("to") not in known | {None}})
+        if outside:
+            e.append(f"G2 {where}.built: states {outside} are not states of {machine['id']} in model.json")
+        by_id = {t.get("id"): t for t in machine.get("transitions") or [] if isinstance(t, dict)}
+        for n, tr in enumerate(built.get("transitions", [])):
+            tw = f"{where}.built.transitions[{n}]"
+            refs = tr.get("ref")
+            refs = [refs] if isinstance(refs, str) else refs
+            if tr.get("to") is None and refs is None:
+                continue  # an effect without a status change has no T-n in model.json
+            if not isinstance(refs, list) or not refs or any(r not in by_id for r in refs):
+                e.append(f"G2 {tw}.ref: must name transitions T-n of {machine['id']}, found {tr.get('ref')!r}")
+                continue
+            if any(by_id[r].get("to") != tr.get("to") for r in refs):
+                e.append(f"G2 {tw}.ref: {refs} do not all go to {tr.get('to')!r}")
+            sources = tr.get("from", "*")
+            sources = {sources} if isinstance(sources, str) else set(sources)
+            if {by_id[r].get("from") for r in refs} != sources:
+                e.append(f"G2 {tw}.from: {sorted(sources)} differs from the from-states of {refs} in model.json")
+        for n, inv in enumerate(raw.get("invariants", [])):
+            if inv.get("ref") not in invariants:
+                e.append(f"G2 {where}.invariants[{n}].ref: must name an invariant I-n of model.json, "
+                         f"found {inv.get('ref')!r}")
+
+
+def check_evidence_level(ctx, finding, where, e):
+    """findings.json.confirmed[].evidence_level: optional; omitted means textual."""
+    level = finding.get("evidence_level")
+    if level is None:
+        return
+    if not isinstance(level, dict) or level.get("level") not in EVIDENCE_LEVELS:
+        e.append(f"G4 {where}.evidence_level.level: must be textual, model_checked or reproduced")
+        return
+    artifacts = level.get("artifacts") or []
+    if not isinstance(artifacts, list) or not all(isinstance(a, str) for a in artifacts):
+        e.append(f"G4 {where}.evidence_level.artifacts: must list workspace paths")
+        return
+    for art in artifacts:
+        rel = PurePosixPath(art)
+        if rel.is_absolute() or ".." in rel.parts or not (ctx.run_dir / rel).is_file():
+            e.append(f"G4 {where}.evidence_level.artifacts: {art!r} is not a file in the workspace")
+    allowed = (ctx.run or {}).get("execution") == "allowed"
+
+    def needs(prefix, suffix, what):
+        if not any(a.startswith(prefix) and a.endswith(suffix) for a in artifacts):
+            e.append(f"G4 {where}.evidence_level: {what} needs an artifact {prefix}*{suffix}")
+
+    if level["level"] == "model_checked":
+        if not isinstance(level.get("bound"), int) or level["bound"] < 1:
+            e.append(f"G4 {where}.evidence_level.bound: model_checked needs the bound k explored")
+        needs("formal/", ".check.json", "model_checked")
+    if level["level"] == "reproduced":
+        if not allowed:
+            e.append(f"G4 {where}.evidence_level: reproduced needs run.json.execution allowed")
+        needs("traces/", ".py", "reproduced")
+    fix = level.get("fix")
+    if fix is not None and fix not in FIX_EVIDENCE:
+        e.append(f"G4 {where}.evidence_level.fix: must be null, checked or proved")
+    if fix == "checked":
+        if not allowed:
+            e.append(f"G4 {where}.evidence_level.fix: checked needs run.json.execution allowed")
+        needs("traces/", ".py", "fix checked")
+    if fix == "proved":
+        needs("formal/", ".lean", "fix proved")
+
+
 def g2(ctx):
     e = []
     model = ctx.load("model.json")
@@ -596,6 +705,7 @@ def g2(ctx):
         check_cites(ctx, inv.get("evidence"), f"{where}.evidence", e, "G2")
     for mid in sorted(machine_ids - guarded_machines):
         e.append(f"G2 model.json.invariants: machine {mid} has no invariant in the catalog")
+    check_formal(ctx, model, e)
     need_log(ctx, "G2", e)
     return e
 
@@ -751,6 +861,7 @@ def g4(ctx):
         check_cites(ctx, finding.get("evidence"), f"{where}.evidence", e, "G4", need_quote=True)
         if finding.get("verification", "self") not in VERIFICATION:
             e.append(f"G4 {where}.verification: must be independent or self")
+        check_evidence_level(ctx, finding, where, e)
     for i, rejected in enumerate(data.get("rejected") or []):
         where = f"findings.json.rejected[{i}]"
         assign(rejected.get("candidate"), f"{where}.candidate")

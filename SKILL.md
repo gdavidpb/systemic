@@ -40,7 +40,7 @@ phase needs only when it gets there:
 | `references/dedup.md` | In F4, step 4c, when candidates share a machine, an operator or a field. |
 | `references/reaudit.md` | In F6, only when a previous report of the same scope exists. |
 | `references/output-functional.md` or `references/output-full.md` | In F7: only the selected mode's format and style. |
-| `references/execution.md` | In F0, only when the user allows running the code or its tests in this request. |
+| `references/execution.md` | Part A (the formal model) in F2. Part B in F0, only when the user allows running the code or its tests in this request. Its sources: `references/formal-foundations.md`, read only to explain a rung of the evidence ladder. |
 | `references/run-protocol.md` | Only when a run leaves the straight path: resuming, going back to an earlier phase, a gate that cannot pass, no `python3`. |
 
 ## Shared rules
@@ -205,10 +205,9 @@ Read the sources and record what the system promises.
   `{path, sha256, lines}` entry per file under the targets, exactly as G1
   recomputes them; copy the entries of the files you read. Record test
   files with `role: test`; their assertions are audited in F5 and are not
-  declared claims. Extract the
-  declared claims `D-n` — what README, docstrings, specs, comments and
-  declared constants promise — each with its location. Exclude a target only
-  with a reason.
+  declared claims. Extract the declared claims `D-n` — what README,
+  docstrings, specs, comments and declared constants promise — each with
+  its location. Exclude a target only with a reason.
 - **Outputs**: `sources.json`, `01-sources.md` (what was read, what was left
   out and why).
 - **Invariants**: only files recorded here can be cited later. A partially
@@ -249,9 +248,10 @@ Describe the built figure, Tangram-style.
      Catalog an invariant even when the code violates it: it is what the
      tests should defend. Leave a category empty when nothing in scope
      supports it.
-- **Outputs**: `model.json`; `02-model.md` with the systems table, one
-  `stateDiagram-v2` per machine drawing what is REAL, marking where it
-  differs from what is declared, and the invariant catalog.
+  6. **Formal model**, when execution.md A1 applies (`scripts/check_model.py`).
+- **Outputs**: `model.json`, `formal/` (step 6); `02-model.md` with the systems
+  table, one `stateDiagram-v2` per machine drawing what is REAL, marking where
+  it differs from what is declared, and the invariant catalog.
 - **Gate G2.**
 
 ## F3 — Verify
@@ -333,7 +333,7 @@ itself a system, and this phase is its consistency check.
     separate, and the `separate_because` G4 requires **[gate]**.
   - **4d Severity and confidence.** Rate each surviving finding against the
     rubric below (the damage it causes, not the check's typical ceiling) and
-    give it a fingerprint derived from its root cause.
+    give it a fingerprint derived from its root cause, and its `evidence_level`.
 - **Independent verifier.** 4a and 4b fight confirmation bias, and the author
   of a finding is the worst-placed auditor of it: you remember why you
   believed it. When the environment can spawn subagents, hand 4a and 4b to

@@ -91,6 +91,24 @@ are listed apart at the end and do not close a gap in the tables below.
 | Conditional impact without invented latency | 5 | `AdversarialFixtures` |
 | Labels INCONSISTENCY, RISK (condition), AMBIGUITY (question) | 1, 2, 5, 17 | `G3Checks` |
 
+## Evidence ladder
+
+| Behavior | Forward evals | Deterministic |
+|---|---|---|
+| Formal model tied to `model.json` (machine, transitions, invariants) | 27, 30 | `FormalModel`; golden run (`formal/order-status.model.json`) |
+| Bounded check finds duplicated delivery, failed-then-retry, delayed replay | 27, 28 | `test_scripts.py` (`CheckModel`) |
+| `model_checked` needs the bound and the check output | 27 | `FormalModel` |
+| A bound is never called a proof | 27, 29, 30 | — |
+| Design document: nothing reproduced | 29 | — |
+| `reproduced` only with execution allowed, traces in the workspace | 28, 32 | `FormalModel`, `Execution` |
+| Reproducer classification (assertion, pass, error, skip) | 28 | `test_scripts.py` (`RunRepro`) |
+| Refuted trace rejects the candidate | 28, 30 | — |
+| Model and code conformance | 32 | `test_scripts.py` (`RunRepro`, conformance) |
+| Fix checked on a temporary copy | 28 | `FormalModel` (`checked` needs execution) |
+| Fix proved in Lean only with a mutant witness | 32 | `test_scripts.py` (`LeanAcceptance`, `RealLeanProof`) |
+| External service: not verified, no double as proof | 31 | — |
+| `functional` names no method (Lean, bound, conformance) | 28 | — |
+
 ## Run, scope and delivery
 
 | Behavior | Forward evals | Deterministic |

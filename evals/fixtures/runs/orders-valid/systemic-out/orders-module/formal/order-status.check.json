@@ -1,0 +1,475 @@
+{
+  "machine": "order",
+  "bound": 5,
+  "alphabet": [
+    "checkout",
+    "mark_paid",
+    "cancel",
+    "hold",
+    "refund",
+    "ship",
+    "deliver",
+    "payment#1",
+    "payment#2"
+  ],
+  "explored_states": 24,
+  "truncated": false,
+  "structural": {
+    "closure_violations": [
+      {
+        "operator": "refund",
+        "writes": "refund_pending",
+        "source": "operations.py:39"
+      }
+    ],
+    "reachable": [
+      "canceled",
+      "delivered",
+      "draft",
+      "on_hold",
+      "paid",
+      "pending_payment",
+      "refund_pending",
+      "shipped"
+    ],
+    "unreachable": [
+      "in_review"
+    ],
+    "absorbing_nonterminal": [],
+    "dead_transitions": [],
+    "terminal_exits": [
+      {
+        "state": "delivered",
+        "operator": "checkout",
+        "to": "pending_payment",
+        "source": "operations.py:20"
+      },
+      {
+        "state": "delivered",
+        "operator": "mark_paid",
+        "to": "paid",
+        "source": "operations.py:25"
+      },
+      {
+        "state": "delivered",
+        "operator": "cancel",
+        "to": "canceled",
+        "source": "operations.py:30"
+      },
+      {
+        "state": "delivered",
+        "operator": "hold",
+        "to": "on_hold",
+        "source": "operations.py:34"
+      },
+      {
+        "state": "delivered",
+        "operator": "refund",
+        "to": "refund_pending",
+        "source": "operations.py:39"
+      },
+      {
+        "state": "delivered",
+        "operator": "ship",
+        "to": "shipped",
+        "source": "operations.py:43"
+      },
+      {
+        "state": "canceled",
+        "operator": "checkout",
+        "to": "pending_payment",
+        "source": "operations.py:20"
+      },
+      {
+        "state": "canceled",
+        "operator": "mark_paid",
+        "to": "paid",
+        "source": "operations.py:25"
+      },
+      {
+        "state": "canceled",
+        "operator": "hold",
+        "to": "on_hold",
+        "source": "operations.py:34"
+      },
+      {
+        "state": "canceled",
+        "operator": "refund",
+        "to": "refund_pending",
+        "source": "operations.py:39"
+      },
+      {
+        "state": "canceled",
+        "operator": "ship",
+        "to": "shipped",
+        "source": "operations.py:43"
+      }
+    ],
+    "terminal_effects": [
+      {
+        "state": "delivered",
+        "operator": "payment_webhook",
+        "effects": [
+          "payment_recorded"
+        ],
+        "source": "webhook.py:7"
+      },
+      {
+        "state": "canceled",
+        "operator": "payment_webhook",
+        "effects": [
+          "payment_recorded"
+        ],
+        "source": "webhook.py:7"
+      }
+    ],
+    "matrix": {
+      "draft": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "rejected",
+        "payment_webhook": "unguarded:same"
+      },
+      "pending_payment": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "rejected",
+        "payment_webhook": "unguarded:same"
+      },
+      "in_review": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "rejected",
+        "payment_webhook": "unguarded:same"
+      },
+      "paid": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "rejected",
+        "payment_webhook": "unguarded:same"
+      },
+      "shipped": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "delivered",
+        "payment_webhook": "unguarded:same"
+      },
+      "delivered": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "rejected",
+        "payment_webhook": "unguarded:same"
+      },
+      "canceled": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "rejected",
+        "payment_webhook": "unguarded:same"
+      },
+      "on_hold": {
+        "checkout": "unguarded:pending_payment",
+        "mark_paid": "unguarded:paid",
+        "cancel": "unguarded:canceled",
+        "hold": "unguarded:on_hold",
+        "refund": "unguarded:refund_pending",
+        "ship": "unguarded:shipped",
+        "deliver": "rejected",
+        "payment_webhook": "unguarded:same"
+      }
+    },
+    "declared_vs_built": {
+      "states_only_declared": [],
+      "states_only_built": [],
+      "built_allows_undeclared": [
+        {
+          "state": "canceled",
+          "operator": "cancel",
+          "to": "canceled"
+        },
+        {
+          "state": "canceled",
+          "operator": "checkout",
+          "to": "pending_payment"
+        },
+        {
+          "state": "canceled",
+          "operator": "hold",
+          "to": "on_hold"
+        },
+        {
+          "state": "canceled",
+          "operator": "mark_paid",
+          "to": "paid"
+        },
+        {
+          "state": "canceled",
+          "operator": "payment_webhook",
+          "to": "canceled"
+        },
+        {
+          "state": "canceled",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "canceled",
+          "operator": "ship",
+          "to": "shipped"
+        },
+        {
+          "state": "delivered",
+          "operator": "cancel",
+          "to": "canceled"
+        },
+        {
+          "state": "delivered",
+          "operator": "checkout",
+          "to": "pending_payment"
+        },
+        {
+          "state": "delivered",
+          "operator": "hold",
+          "to": "on_hold"
+        },
+        {
+          "state": "delivered",
+          "operator": "mark_paid",
+          "to": "paid"
+        },
+        {
+          "state": "delivered",
+          "operator": "payment_webhook",
+          "to": "delivered"
+        },
+        {
+          "state": "delivered",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "delivered",
+          "operator": "ship",
+          "to": "shipped"
+        },
+        {
+          "state": "draft",
+          "operator": "mark_paid",
+          "to": "paid"
+        },
+        {
+          "state": "draft",
+          "operator": "payment_webhook",
+          "to": "draft"
+        },
+        {
+          "state": "draft",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "draft",
+          "operator": "ship",
+          "to": "shipped"
+        },
+        {
+          "state": "in_review",
+          "operator": "cancel",
+          "to": "canceled"
+        },
+        {
+          "state": "in_review",
+          "operator": "checkout",
+          "to": "pending_payment"
+        },
+        {
+          "state": "in_review",
+          "operator": "payment_webhook",
+          "to": "in_review"
+        },
+        {
+          "state": "in_review",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "in_review",
+          "operator": "ship",
+          "to": "shipped"
+        },
+        {
+          "state": "on_hold",
+          "operator": "cancel",
+          "to": "canceled"
+        },
+        {
+          "state": "on_hold",
+          "operator": "checkout",
+          "to": "pending_payment"
+        },
+        {
+          "state": "on_hold",
+          "operator": "hold",
+          "to": "on_hold"
+        },
+        {
+          "state": "on_hold",
+          "operator": "mark_paid",
+          "to": "paid"
+        },
+        {
+          "state": "on_hold",
+          "operator": "payment_webhook",
+          "to": "on_hold"
+        },
+        {
+          "state": "on_hold",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "on_hold",
+          "operator": "ship",
+          "to": "shipped"
+        },
+        {
+          "state": "paid",
+          "operator": "cancel",
+          "to": "canceled"
+        },
+        {
+          "state": "paid",
+          "operator": "checkout",
+          "to": "pending_payment"
+        },
+        {
+          "state": "paid",
+          "operator": "mark_paid",
+          "to": "paid"
+        },
+        {
+          "state": "paid",
+          "operator": "payment_webhook",
+          "to": "paid"
+        },
+        {
+          "state": "paid",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "pending_payment",
+          "operator": "checkout",
+          "to": "pending_payment"
+        },
+        {
+          "state": "pending_payment",
+          "operator": "mark_paid",
+          "to": "paid"
+        },
+        {
+          "state": "pending_payment",
+          "operator": "payment_webhook",
+          "to": "pending_payment"
+        },
+        {
+          "state": "pending_payment",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "pending_payment",
+          "operator": "ship",
+          "to": "shipped"
+        },
+        {
+          "state": "shipped",
+          "operator": "cancel",
+          "to": "canceled"
+        },
+        {
+          "state": "shipped",
+          "operator": "checkout",
+          "to": "pending_payment"
+        },
+        {
+          "state": "shipped",
+          "operator": "mark_paid",
+          "to": "paid"
+        },
+        {
+          "state": "shipped",
+          "operator": "payment_webhook",
+          "to": "shipped"
+        },
+        {
+          "state": "shipped",
+          "operator": "refund",
+          "to": "refund_pending"
+        },
+        {
+          "state": "shipped",
+          "operator": "ship",
+          "to": "shipped"
+        }
+      ],
+      "declared_missing_in_built": [
+        {
+          "state": "pending_payment",
+          "operator": "review",
+          "to": "in_review"
+        }
+      ],
+      "different_target": [],
+      "terminal_only_declared": [],
+      "initial_differs": false
+    }
+  },
+  "invariants": [
+    {
+      "id": "payment-once",
+      "kind": "effect_once_per_event",
+      "verdict": "violated",
+      "message": "effect 'payment_recorded' applied 2 times for payment#1",
+      "counterexample": [
+        {
+          "step": "payment#1",
+          "outcome": "applied",
+          "status": "draft"
+        },
+        {
+          "step": "payment#1",
+          "outcome": "applied",
+          "status": "draft"
+        }
+      ]
+    }
+  ]
+}

@@ -162,6 +162,8 @@ tu-proyecto/
         ├── findings.json     candidatos confirmados, rechazados y fusionados
         ├── tests.json        lo que afirman tus pruebas, invariante por invariante
         ├── reaudit.json      solo en una segunda ejecución
+        ├── formal/           modelos formales de los ciclos de vida y su revisión acotada
+        ├── traces/           solo si permites ejecutar: los scripts que corrió
         └── *.md / work.md    la bitácora de razonamiento de cada fase
 ```
 
@@ -284,7 +286,10 @@ para sustituirlo:
   la que dice que lo consagra, para verla en verde;
 - para un invariante que califica como `asserted`, puede romper la regla en
   una copia de tu código y comprobar que la prueba citada lo nota: lo único
-  que la lectura sola no puede demostrar.
+  que la lectura sola no puede demostrar;
+- comprueba que el modelo formal se comporta como tu código en secuencias
+  aleatorias con semilla, y prueba la corrección recomendada en una copia
+  temporal.
 
 Sigue trabajando con límites: nunca modifica el proyecto que analiza (las
 mutaciones se hacen en una copia, y el validador recalcula el hash de cada
@@ -293,6 +298,34 @@ instala nada. Los scripts que ejecutó quedan en el espacio de trabajo, en
 `traces/`, y el reporte dice qué se ejecutó y qué quedó solo razonado. El
 permiso vale para esa ejecución: la siguiente vuelve a ser de solo lectura
 salvo que lo repitas.
+
+## ¿Qué tan seguro es un hallazgo?
+
+Cada hallazgo cita las líneas en las que se apoya. Algunos se pueden
+confirmar más, y el reporte dice hasta dónde llegó cada uno:
+
+| Nivel | Qué significa |
+|---|---|
+| `textual` | Leído en el código o en el documento, releído y no refutado. |
+| `model_checked` | Un modelo formal pequeño del ciclo de vida, atado a lo que hace el código, se exploró en todas las secuencias de hasta *k* pasos —entregas duplicadas, desordenadas y reintentadas, repeticiones tardías— y la secuencia que rompe la regla se encontró después en el código. |
+| `reproduced` | Una prueba ejecutada contra tu código sin modificar falla, con una aserción que expresa el comportamiento esperado. Solo si permites la ejecución. |
+
+La recomendación tiene sus propios dos pasos: **checked** (la misma prueba
+pasa en una copia temporal con la corrección aplicada) y **proved** (una
+prueba en Lean 4 de que el modelo de la corrección mantiene la regla para
+cualquier número y orden de eventos). La prueba es opcional: solo se intenta
+si `lean` ya está instalado, nunca instala nada, y una prueba fallida nunca
+agrega ni quita un hallazgo.
+
+El modelo formal no ejecuta nada de tu código: un script de la biblioteca
+estándar lee un modelo JSON que la skill escribe en `formal/`, y el
+validador comprueba que coincide con la máquina de estados de `model.json`.
+Un resultado acotado se reporta con su cota y nunca se llama prueba. En el
+modo `functional` los mismos resultados se leen como frases llanas:
+«revisamos todas las combinaciones de hasta 6 eventos, y esta secuencia la
+rompe», o «lo reprodujimos ejecutando el código». La investigación detrás de
+cada nivel está en
+[`references/formal-foundations.md`](references/formal-foundations.md).
 
 ## Modos de salida
 
@@ -494,16 +527,23 @@ references/
   output-functional.md        formato y estilo del reporte functional (por defecto)
   output-full.md              formato y estilo del reporte sistémico detallado
   run-protocol.md             reanudar, volver a una fase anterior, una puerta que no puede pasar, sin Python
-  execution.md                ejecutar el código o sus pruebas, solo cuando el usuario lo permite
+  execution.md                el modelo formal (F2) y ejecutar el código, solo cuando el usuario lo permite
+  formal-foundations.md       la investigación detrás de cada nivel de evidencia
 scripts/
   systemic_check.py           el validador de puertas y sus ayudantes (Python 3.9+, biblioteca estándar)
+  systemic_model.py           el esquema y el simulador del modelo formal
+  check_model.py              revisión acotada de un modelo formal: clausura, alcanzabilidad, secuencias de eventos
+  run_repro.py                ejecuta un reproductor o una comprobación de conformidad entre modelo y código
+  model_to_lean.py            emite un modelo en Lean 4 y acepta una prueba solo con un testigo mutante
 evals/
-  evals.json                  26 evals de ejecución con aserciones; la 24 y la 25 están reservadas
+  evals.json                  32 evals de ejecución con aserciones; la 24 y la 25 están reservadas
   trigger-evals.json          peticiones que deben y que no deben activar la skill
   COVERAGE.md                 qué eval y qué test cubre cada comportamiento de la skill
   BASELINE.md                 los casos reservados con la skill y sin ella
   test_systemic_check.py      tests del validador: una violación de contrato por test
   test_adversarial_fixtures.py contraejemplos ejecutables de los fixtures
+  test_scripts.py             tests de los scripts del modelo formal, con una prueba real en Lean si lean está instalado
+  models/, adapters/          modelos formales de ejemplo, un golden de Lean, una prueba y un adaptador de conformidad
   fixtures/orders/            un módulo de código con defectos sembrados y una suite en verde que no los ve
   fixtures/rental-doc/        un documento de diseño con fallas sembradas
   fixtures/booking-saga/      una saga con compensaciones: fallo parcial y lazos
@@ -561,7 +601,9 @@ crítico justificado, propuestas de alcance, graphify, colisiones de nombre,
 el perfil standard y pruebas excluidas; los 21–23, reanudar una ejecución
 interrumpida, revisar las puertas a mano sin Python y una ejecución
 incompleta; el 26, una ejecución en la que el usuario permitió ejecutar
-código. [`evals/COVERAGE.md`](evals/COVERAGE.md) mapea cada
+código; los 27–32, los niveles de evidencia: un modelo formal en solo
+lectura, la reproducción con ejecución permitida, un documento de diseño, el
+control limpio, un servicio externo y la prueba opcional. [`evals/COVERAGE.md`](evals/COVERAGE.md) mapea cada
 comportamiento de la skill a las evals y pruebas que lo cubren.
 
 **Evals reservadas.** Los casos 24 y 25 (`"split": "holdout"`) existen para

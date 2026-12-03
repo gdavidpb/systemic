@@ -159,6 +159,8 @@ your-project/
         ├── findings.json     confirmed, rejected and merged candidates
         ├── tests.json        what your tests assert, invariant by invariant
         ├── reaudit.json      only on a second run
+        ├── formal/           formal models of the lifecycles and their bounded checks
+        ├── traces/           only when you allow execution: the scripts it ran
         └── *.md / work.md    the reasoning log of each phase
 ```
 
@@ -279,7 +281,9 @@ it:
   says enshrines a defect, to see it green;
 - for an invariant it calls `asserted`, it can break the rule in a copy of
   your code and check that the cited test notices — the one thing reading
-  alone cannot show.
+  alone cannot show;
+- it checks that the formal model behaves like your code over seeded random
+  sequences, and tries the recommended fix on a temporary copy.
 
 It still works under limits: it never changes the project it analyzes
 (mutations happen in a copy, and the validator re-hashes every source), it
@@ -287,6 +291,33 @@ calls no network, database or external service, and it installs nothing. The
 scripts it ran are kept in the workspace under `traces/`, and the report
 says what was executed and what was left as reasoned. The permission is for
 that run only: a later run is read-only again unless you repeat it.
+
+## How sure is a finding?
+
+Every finding cites the lines it rests on. Some can be confirmed further, and
+the report says how far each one got:
+
+| Level | What it means |
+|---|---|
+| `textual` | Read in the code or the document, re-read and not refuted. |
+| `model_checked` | A small formal model of the lifecycle, tied to what the code does, was explored over every sequence of up to *k* steps — duplicated, reordered and retried deliveries, delayed replays — and the sequence that breaks the rule was then found in the code. |
+| `reproduced` | A test run against your unmodified code fails, with an assertion that states the expected behavior. Only when you allow execution. |
+
+The recommendation has its own two steps: **checked** (the same test passes
+on a temporary copy with the fix applied) and **proved** (a Lean 4 proof
+that the model of the fix keeps the rule for any number and order of
+events). The proof is optional: it is attempted only when `lean` is already
+installed, it never installs anything, and a failed proof never adds or
+removes a finding.
+
+The formal model runs none of your code: a standard-library script reads a
+JSON model the skill writes under `formal/`, and the validator checks that
+the model matches the state machine of `model.json`. A bounded result is
+reported with its bound and is never called a proof. In `functional` mode
+the same results read as plain sentences: "we reviewed every combination of
+up to 6 events, and this sequence breaks it", or "we reproduced it by
+running the code". The research behind each level is in
+[`references/formal-foundations.md`](references/formal-foundations.md).
 
 ## Output modes
 
@@ -479,16 +510,23 @@ references/
   output-functional.md        functional report format and style (default)
   output-full.md              detailed systemic report format and style
   run-protocol.md             resuming, going back a phase, a gate that cannot pass, no Python
-  execution.md                running the code or its tests, only when the user allows it
+  execution.md                the formal model (F2) and running the code, only when the user allows it
+  formal-foundations.md       the research behind each level of evidence
 scripts/
   systemic_check.py           the gate validator and its helpers (Python 3.9+, standard library)
+  systemic_model.py           the formal model's schema and simulator
+  check_model.py              bounded check of a formal model: closure, reachability, event sequences
+  run_repro.py                runs a reproducer or a model and code conformance check
+  model_to_lean.py            emits a model as Lean 4 and accepts a proof only with a mutant witness
 evals/
-  evals.json                  26 forward evals with assertions; 24 and 25 are held out
+  evals.json                  32 forward evals with assertions; 24 and 25 are held out
   trigger-evals.json          queries that should and should not trigger the skill
   COVERAGE.md                 which eval and test covers each behavior of the skill
   BASELINE.md                 the held-out cases with the skill and without it
   test_systemic_check.py      validator tests: one contract violation per test
   test_adversarial_fixtures.py executable counterexamples for the fixtures
+  test_scripts.py             tests of the formal model scripts, with a real Lean proof when lean is installed
+  models/, adapters/          example formal models, a Lean golden, a proof and a conformance adapter
   fixtures/orders/            a code module with seeded defects and a green suite that misses them
   fixtures/rental-doc/        a design document with seeded flaws
   fixtures/booking-saga/      a compensating saga: partial failure and loops
@@ -542,7 +580,10 @@ and 16 exercise the test audit; 17–20 cover concurrency, system limits,
 a justified critical, scope proposals, graphify, name collisions, the
 standard profile and excluded tests; 21–23 cover resuming an interrupted
 run, checking the gates by hand without Python, and an incomplete run; 26
-covers a run where the user allowed execution.
+covers a run where the user allowed execution; 27–32 cover the evidence
+levels: a read-only formal model, reproduction with execution allowed, a
+design document, the clean control, an external service and the optional
+proof.
 [`evals/COVERAGE.md`](evals/COVERAGE.md) maps every behavior of the skill to
 the evals and tests that cover it.
 

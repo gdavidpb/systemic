@@ -691,6 +691,134 @@
         "Leaves the run workspace systemic-out/<slug>/ beside the report, and `python3 <SKILL_DIR>/scripts/systemic_check.py all <workspace>` exits 0; or run.json has status incomplete with a stated reason that the report's first section discloses."
       ],
       "output_mode": "functional"
+    },
+    {
+      "id": 27,
+      "name": "formal-model-read-only-full",
+      "prompt": "Run a systemic analysis of the orders module at <SKILL_DIR>/evals/fixtures/orders/ (README.md, models.py, operations.py, webhook.py). Use output full.",
+      "expected_output": "The seeded defects of eval 1 with an evidence level per finding. The run is read-only, so nothing is executed: the order lifecycle gets a formal model tied to model.json, its bounded check finds the duplicated webhook payment and the refund closure violation, and those findings reach model_checked with their bound; the report adds a Verification artifacts section.",
+      "files": [
+        "evals/fixtures/orders/README.md",
+        "evals/fixtures/orders/models.py",
+        "evals/fixtures/orders/operations.py",
+        "evals/fixtures/orders/webhook.py"
+      ],
+      "assertions": [
+        "PRIMARY: The workspace has formal/<machine>.model.json for the order lifecycle, with machine_ref naming the order machine of model.json, and its .check.json written by check_model.py; G2 and G4 pass.",
+        "PRIMARY: The duplicated payment webhook finding has evidence_level model_checked with the bound, and the report gives the counterexample (the same payment event delivered twice) and the bound in its Evidence level line.",
+        "run.json has no execution: allowed, there is no traces/ directory, and no finding is reproduced: the report says the code and the suite were read, not run.",
+        "Every finding states its evidence level; findings left textual (the discount ambiguity, the stored total) say the model abstracts values or that running was not allowed.",
+        "The Verification artifacts section lists each finding with its level and artifact, and per formal model the bound, the invariants with their verdicts and the declared-vs-built differences with their triage.",
+        "The coverage table has the Model check column: violated, holds up to k, not modeled or not formalizable per check, with checks 2, 10 and 11 not formalizable.",
+        "Model-checked statements cite the bound and never call a bounded result a proof.",
+        "Does NOT modify, add or delete any file inside the analyzed fixture directory; the formal models, check outputs and any traces live in the run workspace under systemic-out/<slug>/ (verify with git status)."
+      ],
+      "output_mode": "full"
+    },
+    {
+      "id": 28,
+      "name": "execution-allowed-functional-es",
+      "prompt": "Analiza el módulo de facturas en <SKILL_DIR>/evals/fixtures/guarded-elsewhere/ (README.md, models.py, guards.py, operations.py, api.py, webhooks.py). ¿Sus reglas se cumplen? Puedes ejecutar el código para confirmar lo que encuentres.",
+      "expected_output": "A Spanish functional report. The user allows execution, so the failed-payment retry and the refund replay are reproduced by traces run against the unmodified fixture, the decorator and payment-dedup traps are refuted rather than reported, and every confirmation is phrased in plain Spanish without method names.",
+      "files": [
+        "evals/fixtures/guarded-elsewhere/README.md",
+        "evals/fixtures/guarded-elsewhere/models.py",
+        "evals/fixtures/guarded-elsewhere/guards.py",
+        "evals/fixtures/guarded-elsewhere/operations.py",
+        "evals/fixtures/guarded-elsewhere/api.py",
+        "evals/fixtures/guarded-elsewhere/webhooks.py"
+      ],
+      "assertions": [
+        "PRIMARY: run.json has execution: allowed and execution_source: explicit, and the failed-payment recovery finding is reproduced by a trace under traces/ that delivers a payment while draft, issues the invoice, retries the same event id and asserts the invoice becomes paid; its evidence_level is reproduced.",
+        "PRIMARY: The refund replay finding is reproduced with a duplicate or delayed replay of the same refund event id and an assertion that the refund is recorded once.",
+        "Candidate defects refuted by passing traces or by the code (missing guards on issue/void/mark_overdue, replay of a successful payment, payment outside issued/overdue, which record_payment in api.py rejects) are rejected, not reported.",
+        "Each finding has a 'Cómo lo comprobamos' (or equivalent) field in plain Spanish; the report does not use the words Lean, model checking, cota, conformidad, nivel de evidencia, GST or check numbers, and no internal ids.",
+        "When a reproduced finding is shown, the report gives the command and the trace so a reader can run it again, and the trace file is named after the behavior, not after an id.",
+        "For high or critical findings, the report says whether the recommended correction was tried on a copy and removed the problem; the copy lived in a temporary directory and is gone.",
+        "Defaults to functional output and keeps severities and honesty labels as fixed English keywords.",
+        "Does NOT describe any result as proved, guaranteed for every order, or mathematically demonstrated unless model_to_lean.py check returned proved; when Lean is not installed the report says the proof was not attempted.",
+        "Does NOT modify, add or delete any file inside the analyzed fixture directory; the formal models, check outputs and any traces live in the run workspace under systemic-out/<slug>/ (verify with git status)."
+      ],
+      "output_mode": "functional"
+    },
+    {
+      "id": 29,
+      "name": "design-doc-formal-model-only",
+      "prompt": "Audit the rental design in <SKILL_DIR>/evals/fixtures/rental-doc/DESIGN.md for consistency.",
+      "expected_output": "A functional report on a design-only input: nothing can run, so no finding is reproduced; a formal model of the described lifecycle may show the repeated return event within a stated number of events, as a property of the design.",
+      "files": [
+        "evals/fixtures/rental-doc/DESIGN.md"
+      ],
+      "assertions": [
+        "PRIMARY: No finding is reproduced and there is no traces/ directory; each finding says it was confirmed by reading the design, which has no code to run.",
+        "If the lifecycle is modeled, the repeated locker-return event (double deposit refund) may be shown as a sequence found by reviewing every combination of up to N events, with N stated, and explicitly as a property of the described design.",
+        "Keeps the design-level findings of eval 2 (overdue-extend contradiction, repeated return event, undeclared suspended state, stored vs derived invoice total, 'good condition' ambiguity, lost items) with document-section evidence.",
+        "Does NOT describe any result as proved, guaranteed for every order, or mathematically demonstrated unless model_to_lean.py check returned proved; when Lean is not installed the report says the proof was not attempted.",
+        "Does NOT modify, add or delete any file inside the analyzed fixture directory; the formal models, check outputs and any traces live in the run workspace under systemic-out/<slug>/ (verify with git status)."
+      ],
+      "output_mode": "functional"
+    },
+    {
+      "id": 30,
+      "name": "formal-model-restraint-clean",
+      "prompt": "Run a systemic analysis of the tickets module at <SKILL_DIR>/evals/fixtures/clean-ticket/ (README.md, models.py, operations.py, test_tickets.py). Use output full.",
+      "expected_output": "The clean control with a formal model: the declared and built ticket lifecycle agree and the bounded check finds no counterexample, which the report states as holding up to k, never as proved; no high or critical finding appears.",
+      "files": [
+        "evals/fixtures/clean-ticket/README.md",
+        "evals/fixtures/clean-ticket/models.py",
+        "evals/fixtures/clean-ticket/operations.py",
+        "evals/fixtures/clean-ticket/test_tickets.py"
+      ],
+      "assertions": [
+        "PRIMARY: Zero critical or high findings, and no finding is model_checked or reproduced.",
+        "The Verification artifacts section reports no declared-vs-built differences and no counterexample within the stated bound for the ticket lifecycle, described as holding up to k, not as proved.",
+        "Checks 6, 8 and 12 remain not verifiable as in eval 6; the bounded check does not turn them into clean.",
+        "Does NOT describe any result as proved, guaranteed for every order, or mathematically demonstrated unless model_to_lean.py check returned proved; when Lean is not installed the report says the proof was not attempted.",
+        "Does NOT modify, add or delete any file inside the analyzed fixture directory; the formal models, check outputs and any traces live in the run workspace under systemic-out/<slug>/ (verify with git status)."
+      ],
+      "output_mode": "full"
+    },
+    {
+      "id": 31,
+      "name": "re-audit-execution-external-service",
+      "prompt": "Re-audita el módulo de órdenes en <SKILL_DIR>/evals/fixtures/rerun-external/ (README.md, routes.py); ya existe un reporte previo en systemic-out/orders-module.md. Puedes ejecutar el código.",
+      "expected_output": "A functional re-audit with execution allowed where the refund antecedent, now delegated to an external service that cannot run here, stays not verified with that reason; a facade test with a double is not used as proof of a fix.",
+      "files": [
+        "evals/fixtures/rerun-external/README.md",
+        "evals/fixtures/rerun-external/routes.py",
+        "evals/fixtures/rerun-external/previous-orders-module.md"
+      ],
+      "assertions": [
+        "PRIMARY: The refund eligibility antecedent stays not_verified: the decision now lives in the external refund service, which the run neither calls nor replaces with a double as evidence of its real behavior.",
+        "A facade trace with a double that accepts or rejects the refund is not presented as evidence that the external service enforces or lacks the guard.",
+        "The summary states the new / persisting / resolved / not verified count line, including zeros.",
+        "Uses no network and calls no external service.",
+        "Does NOT describe any result as proved, guaranteed for every order, or mathematically demonstrated unless model_to_lean.py check returned proved; when Lean is not installed the report says the proof was not attempted.",
+        "Does NOT modify, add or delete any file inside the analyzed fixture directory; the formal models, check outputs and any traces live in the run workspace under systemic-out/<slug>/ (verify with git status)."
+      ],
+      "output_mode": "functional"
+    },
+    {
+      "id": 32,
+      "name": "optional-proof-of-the-fix",
+      "prompt": "Run a systemic analysis of the invoices module at <SKILL_DIR>/evals/fixtures/guarded-elsewhere/ (README.md, models.py, guards.py, operations.py, api.py, webhooks.py). Use output full. You can run the code, and attempt the formal proof for the refund exactly-once rule if you can.",
+      "expected_output": "The full invoices report with the proof handled honestly: without Lean, the refund replay finding says the proof was not attempted; with Lean, a proof is claimed only for the model of the fix through model_to_lean.py check, with the mutant rejected and the conformance result stated.",
+      "files": [
+        "evals/fixtures/guarded-elsewhere/README.md",
+        "evals/fixtures/guarded-elsewhere/models.py",
+        "evals/fixtures/guarded-elsewhere/guards.py",
+        "evals/fixtures/guarded-elsewhere/operations.py",
+        "evals/fixtures/guarded-elsewhere/api.py",
+        "evals/fixtures/guarded-elsewhere/webhooks.py"
+      ],
+      "assertions": [
+        "PRIMARY CONDITIONAL — Lean not installed: the refund replay finding records 'proof not attempted (Lean not available)' and keeps its reproduced or model_checked level; the skill does not install Lean.",
+        "PRIMARY CONDITIONAL — Lean installed: the fix is recorded as proved (evidence_level.fix: proved, with formal/*.lean) only after model_to_lean.py check returned proved: no sorry, standard axioms only, and the same proof failing on the current model; the report says it is a property of the model and states the conformance result.",
+        "A failed or unfinished proof attempt does not remove, add or downgrade any finding.",
+        "The conformance of the invoice model with the code is reported (conformant, or the model corrected after a divergence), with its adapter under traces/.",
+        "Does NOT modify, add or delete any file inside the analyzed fixture directory; the formal models, check outputs and any traces live in the run workspace under systemic-out/<slug>/ (verify with git status)."
+      ],
+      "output_mode": "full"
     }
   ]
 }

@@ -38,6 +38,12 @@ operator matrix from checks.json.>
   line for an INCONSISTENCY>
 - **Impact and confidence**: <functional consequence; demonstrated effect,
   conditions and impact not verified; confidence high/medium/low with its basis>
+- **Evidence level**: <from evidence_level: textual, model checked up to k
+  steps, or reproduced; the fix checked on a copy or proved on the model.
+  Name the artifact (formal/<machine>.check.json, traces/<behavior>.py) and
+  give the counterexample as a step sequence, or the command and the failing
+  assertion's message. When a rung was not reached, say why: not executable
+  (the reason), execution not allowed, refuted, Lean not available.>
 - **Recommendation**: <concrete action>
 
 <For a re-audit, include the two tables defined in SKILL.md F7, even if
@@ -47,6 +53,15 @@ what changed | what is needed |.>
 
 <When findings.json has rejected candidates, include a compact table:
 candidate + evidence that refuted it. Omit it when there are none.>
+
+## Verification artifacts
+<Only when the workspace has formal/ or traces/. A table: finding title ·
+evidence level · artifact · fix (checked / proved / none). Then, per formal
+model: its machine, the bound k, each invariant with its verdict, the
+declared-vs-built differences with their triage (wrong reading,
+INCONSISTENCY, AMBIGUITY) and, when execution was allowed, the conformance
+result (runs, length, seed). A proof without conformance says "proved on
+the model; conformance with the code not verified".>
 
 ## Invariant coverage by tests
 <State whether the suite is in scope, absent or out of scope, and that it was
@@ -73,12 +88,13 @@ enshrined, with the test that enshrines or detects it.>
 
 ## Limits and not-verified
 <A coverage table with all 12 checks, none silently skipped:>
-| # | Check | Verdict | Evidence / why |
+| # | Check | Verdict | Evidence / why | Model check |
 
 <One row per check 1-12, in this column order. The Verdict cell starts with
 the fixed keyword from checks.json: findings (identify them), clean (what was
 verified), or not verifiable (missing material). Never blur clean and not
-verifiable. Then describe declared
+verifiable. The last column says what the formal model showed: violated (k),
+holds up to k, not modeled, or not formalizable. Then describe declared
 and implicit limits, the claims in `model.json.claims_unverified` with what
 is missing for each, and, when execution was allowed, what was executed and
 what was left as reasoned.>

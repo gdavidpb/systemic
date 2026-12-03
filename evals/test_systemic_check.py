@@ -218,6 +218,88 @@ class Execution(GateTestCase):
         self.assertFails("G0", "run.json.execution is not allowed")
 
 
+class FormalModel(GateTestCase):
+    """formal/*.model.json follows its schema and matches the F2 machine (references/execution.md)."""
+
+    FORMAL = "formal/order-status.model.json"
+    WEBHOOK = "webhook.py:handle_payment_webhook:idempotency:no-dedup"
+
+    def edit_formal(self, fn):
+        self.ws.edit(self.FORMAL, fn)
+
+    def transition(self, data, operator):
+        return next(t for t in data["built"]["transitions"] if t["operator"] == operator)
+
+    def edit_level(self, **changes):
+        def fn(d):
+            for f in d["confirmed"]:
+                if f["fingerprint"] == self.WEBHOOK:
+                    f["evidence_level"].update(changes)
+        self.ws.edit("findings.json", fn)
+
+    def test_formal_model_names_a_machine_of_the_model(self):
+        self.edit_formal(lambda d: d.update(machine_ref="M-9"))
+        self.assertFails("G2", "machine_ref: must name a machine")
+
+    def test_formal_model_follows_its_schema(self):
+        self.edit_formal(lambda d: d["events"][0].update(dedup="sometimes"))
+        self.assertFails("G2", "dedup must be one of")
+
+    def test_formal_transition_goes_where_its_transition_goes(self):
+        self.edit_formal(lambda d: self.transition(d, "cancel").update(ref="T-4"))
+        self.assertFails("G2", "do not all go to 'canceled'")
+
+    def test_formal_transition_keeps_the_guard_of_the_code(self):
+        self.edit_formal(lambda d: self.transition(d, "deliver").update({"from": "*"}))
+        self.assertFails("G2", "differs from the from-states")
+
+    def test_status_change_needs_a_transition_ref(self):
+        self.edit_formal(lambda d: self.transition(d, "ship").pop("ref"))
+        self.assertFails("G2", "must name transitions T-n of M-1")
+
+    def test_formal_state_must_be_a_state_of_the_machine(self):
+        self.edit_formal(lambda d: d["built"]["states"].append("archived"))
+        self.assertFails("G2", "['archived'] are not states of M-1")
+
+    def test_formal_invariant_names_a_catalogued_invariant(self):
+        self.edit_formal(lambda d: d["invariants"][0].pop("ref"))
+        self.assertFails("G2", "must name an invariant I-n")
+
+    def test_model_checked_needs_the_bound(self):
+        self.edit_level(bound=None)
+        self.assertFails("G4", "needs the bound k explored")
+
+    def test_model_checked_needs_the_check_output(self):
+        (self.ws.run_dir / "formal" / "order-status.check.json").unlink()
+        self.assertFails("G4", "is not a file in the workspace")
+
+    def test_artifacts_stay_inside_the_workspace(self):
+        self.edit_level(artifacts=["formal/order-status.check.json", "../run.json"])
+        self.assertFails("G4", "'../run.json' is not a file in the workspace")
+
+    def test_reproduced_needs_execution_to_be_allowed(self):
+        (self.ws.run_dir / "traces").mkdir()
+        (self.ws.run_dir / "traces" / "retried_webhook_counts_twice.py").write_text("", encoding="utf-8")
+        self.edit_level(level="reproduced", artifacts=["traces/retried_webhook_counts_twice.py"])
+        self.assertFails("G4", "reproduced needs run.json.execution allowed")
+
+    def test_reproduced_with_execution_allowed_is_accepted(self):
+        self.ws.edit("run.json", lambda d: d.update(execution="allowed", execution_source="explicit"))
+        (self.ws.run_dir / "traces").mkdir()
+        (self.ws.run_dir / "traces" / "retried_webhook_counts_twice.py").write_text("", encoding="utf-8")
+        self.edit_level(level="reproduced", artifacts=["traces/retried_webhook_counts_twice.py"], fix="checked")
+        code, out = self.ws.check("all")
+        self.assertEqual(code, 0, out)
+
+    def test_fix_proved_needs_the_lean_file(self):
+        self.edit_level(fix="proved")
+        self.assertFails("G4", "fix proved needs an artifact formal/*.lean")
+
+    def test_unknown_level(self):
+        self.edit_level(level="proved")
+        self.assertFails("G4", "must be textual, model_checked or reproduced")
+
+
 class HashHelper(GateTestCase):
     def test_hash_reproduces_the_recorded_sources(self):
         code, out = self.ws.check_raw(["hash", str(self.ws.run_dir)])

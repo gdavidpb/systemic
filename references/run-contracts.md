@@ -14,6 +14,8 @@ systemic-out/
     ├── tests.json      F5
     ├── reaudit.json    F6, only when a previous report exists
     ├── prior/          F0, only on a re-audit: report.md (+ findings.json)
+    ├── formal/         F2, optional: <machine>.model.json and .check.json,
+    │                   proofs (.lean) from F4 **[gate]**
     ├── traces/         only when the user allowed execution: the scripts run **[gate]**
     └── 00-scope.md … 06-reaudit.md   phase logs (profile standard)
         or work.md                    single log (profile quick), one
@@ -167,6 +169,12 @@ rest of the previous workspace, including any older `prior/`.
 - `source` is `declared` (it names the claims `D-n` that declare it) or
   `inferred` from the model **[gate]**.
 - Every machine is referenced by at least one invariant **[gate]**.
+- `formal/<machine>.model.json`, when written, follows the schema in
+  `references/execution.md` (part A) and is tied to this file: its
+  `machine_ref` is an `M-n`, its built states are states of that machine,
+  each status-changing transition names in `ref` the `T-n` it formalizes
+  (same `to`, same `from` states), and each invariant names its `I-n`
+  **[gate]**.
 
 ## `checks.json` — F3
 
@@ -233,7 +241,9 @@ rest of the previous workspace, including any older `prior/`.
     "impact": {"demonstrated": "…", "conditional": null, "not_verified": null},
     "confidence": {"level": "high", "basis": "…"},
     "verification": "independent",
-    "recommendation": "…"
+    "recommendation": "…",
+    "evidence_level": {"level": "model_checked", "bound": 6,
+                       "artifacts": ["formal/order-status.check.json"], "fix": null}
   }],
   "rejected": [{"candidate": "C-10", "reason": "…", "evidence": [cite]}],
   "merged":   [{"candidate": "C-9", "into": "operations.py:refund:closure:undeclared-state"}]
@@ -265,6 +275,12 @@ rest of the previous workspace, including any older `prior/`.
 - Labels are `INCONSISTENCY`, `RISK`, `AMBIGUITY`; severities `critical`,
   `high`, `medium`, `low`; confidence `high`, `medium`, `low` **[gate]**.
 - `title` is the exact heading text used in the report.
+- `evidence_level` is optional; omitted means `textual`. `level` is
+  `textual`, `model_checked` (needs `bound` and a `formal/*.check.json`
+  artifact) or `reproduced` (needs `execution: allowed` and a `traces/*.py`
+  artifact); `fix` is `null`, `checked` (needs `execution: allowed` and a
+  `traces/*.py`) or `proved` (needs a `formal/*.lean`). Every artifact is a
+  file in the workspace **[gate]**. `references/execution.md` section C.
 
 ## `tests.json` — F5
 

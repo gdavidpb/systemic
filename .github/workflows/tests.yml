@@ -13,9 +13,10 @@ env:
 jobs:
   # The validator is what a user's machine runs, and the README promises
   # Python 3.9, so its tests run on the oldest and the newest version.
+  # Pinned: ubuntu-latest (26.04) has no Python 3.9 build for setup-python.
   validator:
     name: validator (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -42,3 +43,6 @@ jobs:
         with:
           node-version: "22"
       - run: python3 -m unittest discover -s evals -p 'test_adversarial_fixtures.py' -v
+      # The formal model scripts; their conformance tests drive the fixtures.
+      # The Lean tests are skipped here: the runner has no lean.
+      - run: python3 -m unittest discover -s evals -p 'test_scripts.py' -v

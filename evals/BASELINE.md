@@ -114,6 +114,45 @@ running the code and the tests.
 |---|---|---|---|
 | 26 `stock-reservations`, execution allowed | 11 / 11 assertions; `systemic_check.py all` passes; no gate failed. `execution: allowed` with an explicit source; nine finding traces, the suite and thirteen mutated copies executed; scripts kept under `traces/`; every fixture file byte for byte unchanged, no cache left behind. The snapshot, mock and fake-concurrency tests are green and still not credited | 227k | 16.7 min |
 
+## The evidence ladder (evals 27–32)
+
+Recorded 2026-12-03, one run per case with the skill, on `main` as of the
+merge that added the evidence ladder (PR 7). Each run worked from an empty
+directory with an isolated copy of the skill, saw only the fixture files its
+request names, and never saw the assertions. Graded by reading each report
+and workspace, by `systemic_check.py all` (all six pass), and by hashing
+every fixture file before and after (none changed).
+
+| Eval | Outcome | Tokens | Time |
+|---|---|---|---|
+| 27 `orders`, full, read-only | 8 / 8. Formal model and bounded check in `formal/`; the duplicated webhook is `model_checked` (bound 6) and its fix proved in Lean on the model; nothing executed, no `traces/`; Model check column with checks 2, 10 and 11 not formalizable | 191k | 9.6 min |
+| 28 `guarded-elsewhere`, functional, Spanish, execution allowed | 10 / 10. Five findings reproduced against the unmodified code, four fixes checked on copies, conformance `conformant`; the unguarded-helper trap rejected by a refuting trace; no method name or internal id in the text | 208k | 11.4 min |
+| 29 `rental-doc`, design only | 4 / 5. Nothing reproduced; the double deposit refund shown within 6 events as a property of the design. Partial: "good condition" is cited inside the deposit finding, not raised as its own AMBIGUITY | 181k | 10.1 min |
+| 30 `clean-ticket`, full | 4 / 4 (after the case was revised, below). Zero findings, three candidates rejected with evidence; no formal model in profile quick | 153k | 7.0 min |
+| 31 `rerun-external`, re-audit, execution allowed | 6 / 6. The refund antecedent stays `not verified`; counts `new: 1 · persisting: 0 · resolved: 0 · not verified: 1`; the new low finding was reproduced with a local double of the facade's collaborator, and no claim about the external service rests on it | 140k | 4.8 min |
+| 32 `guarded-elsewhere`, full, proof requested | 5 / 5 with Lean installed. Fix of the refund exactly-once rule `proved` (standard axioms, mutant witness failing); conformance stated for the current and the fixed model | 225k | 13.8 min |
+
+What the runs changed:
+
+- **A gate bug.** Evals 28 and 32 both failed `all` at F8: G2 tied the fix
+  model, named as `execution.md` A4 says, to the current code's
+  transitions. Both renamed it to pass. Fixed in PR 8: a
+  `*-fix.model.json` keeps its schema, machine and invariant refs, and
+  needs the current model beside it.
+- **Eval 30 revised.** It first expected a formal model and checks 6, 8 and
+  12 as not verifiable. The run followed the skill: profile quick writes a
+  formal model only for a re-invokable entry point, which this module lacks,
+  and it marked checks 6 and 12 clean with evidence of absence. The first
+  assertion now accepts either a model that holds up to k or no model and no
+  claim of one; the second was a copy of eval 6's and is graded there only.
+- **Eval 31 setup** (seeding the previous report) is now in the notes.
+
+Points the executors found unclear, left as they are because one run each
+does not show a pattern: whether read-only queries belong in the matrix;
+when an HTTP endpoint counts as a re-invokable entry point; how a `_fixed.py`
+trace is rerun once its temporary copy is deleted; and that profile quick
+never sends rejected candidates to the independent verifier.
+
 ## Trigger evals
 
 `trigger-evals.json` against the description in `SKILL.md`, measured with the

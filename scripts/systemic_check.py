@@ -60,6 +60,8 @@ TECHNIQUE_FIT = {
 SUITE_STATUS = {"in_scope", "absent", "out_of_scope"}
 EVIDENCE_LEVELS = {"textual", "model_checked", "reproduced"}
 FIX_EVIDENCE = {"checked", "proved"}
+# formal/<machine>-fix.model.json: the model of a recommended fix (references/execution.md A4).
+FIX_MODEL_SUFFIX = "-fix.model.json"
 # Techniques whose label must be visible in the code of the test: its body and
 # decorators, with comments, string literals and its own name removed. A word in a test name, a docstring or a comment proves nothing
 # about what the test does. references/run-contracts.md lists the same markers;
@@ -510,6 +512,17 @@ def check_formal(ctx, model, e):
         if machine is None:
             e.append(f"G2 {where}.machine_ref: must name a machine of model.json, found {raw.get('machine_ref')!r}")
             continue
+        for n, inv in enumerate(raw.get("invariants", [])):
+            if inv.get("ref") not in invariants:
+                e.append(f"G2 {where}.invariants[{n}].ref: must name an invariant I-n of model.json, "
+                         f"found {inv.get('ref')!r}")
+        if path.name.endswith(FIX_MODEL_SUFFIX):
+            # The model of a recommended fix differs from the code by design: it is tied
+            # to the model of the code it corrects, not to model.json's transitions.
+            current = path.name[:-len(FIX_MODEL_SUFFIX)] + ".model.json"
+            if not (path.parent / current).is_file():
+                e.append(f"G2 {where}: a fix model needs the model of the current code, formal/{current}")
+            continue
         known = set(machine.get("states") or [])
         built = raw["built"]
         outside = sorted({s for s in built["states"] if s not in known}
@@ -532,10 +545,6 @@ def check_formal(ctx, model, e):
             sources = {sources} if isinstance(sources, str) else set(sources)
             if {by_id[r].get("from") for r in refs} != sources:
                 e.append(f"G2 {tw}.from: {sorted(sources)} differs from the from-states of {refs} in model.json")
-        for n, inv in enumerate(raw.get("invariants", [])):
-            if inv.get("ref") not in invariants:
-                e.append(f"G2 {where}.invariants[{n}].ref: must name an invariant I-n of model.json, "
-                         f"found {inv.get('ref')!r}")
 
 
 def check_evidence_level(ctx, finding, where, e):

@@ -265,6 +265,27 @@ class FormalModel(GateTestCase):
         self.edit_formal(lambda d: d["invariants"][0].pop("ref"))
         self.assertFails("G2", "must name an invariant I-n")
 
+    def write_fix_model(self, fn=None, name="order-status-fix.model.json"):
+        data = self.ws.read(self.FORMAL)
+        self.transition(data, "cancel").update({"from": ["draft", "pending_payment"]})
+        data["events"][0]["dedup"] = "mark_after_success"
+        if fn:
+            fn(data)
+        self.ws.write(f"formal/{name}", data)
+
+    def test_fix_model_may_differ_from_the_code(self):
+        self.write_fix_model()
+        code, out = self.ws.check("all")
+        self.assertEqual(code, 0, out)
+
+    def test_fix_model_still_follows_its_schema_and_catalog(self):
+        self.write_fix_model(lambda d: d["invariants"][0].update(ref="I-99"))
+        self.assertFails("G2", "order-status-fix.model.json.invariants[0].ref")
+
+    def test_fix_model_needs_the_model_of_the_current_code(self):
+        self.write_fix_model(name="order-lifecycle-fix.model.json")
+        self.assertFails("G2", "needs the model of the current code, formal/order-lifecycle.model.json")
+
     def test_model_checked_needs_the_bound(self):
         self.edit_level(bound=None)
         self.assertFails("G4", "needs the bound k explored")

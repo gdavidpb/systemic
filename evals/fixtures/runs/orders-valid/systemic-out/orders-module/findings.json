@@ -228,7 +228,15 @@
         "level": "high",
         "basis": "Direct source evidence plus a concrete trace through the operator"
       },
-      "recommendation": "Ignore events whose id is already recorded before changing totals"
+      "recommendation": "Ignore events whose id is already recorded before changing totals",
+      "evidence_level": {
+        "level": "model_checked",
+        "bound": 5,
+        "artifacts": [
+          "formal/order-status.check.json"
+        ],
+        "fix": null
+      }
     },
     {
       "fingerprint": "operations.py:ship:partial-failure:not-atomic",

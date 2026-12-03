@@ -32,8 +32,15 @@ new: N · persisting: N · resolved: N · not verified: N
   separate demonstrated consequences from conditional or unverified effects>
 - **Evidence and confidence**: <relative file:line or document section;
   concise observation/trace; confidence high/medium/low with its basis>
+- **How it was confirmed**: <in plain words, the strongest confirmation
+  obtained and what it covers; see the phrasings below>
 - **Recommended action**: <concrete correction or business decision;
-  for AMBIGUITY, state the question that determines the correct behavior>
+  for AMBIGUITY, state the question that determines the correct behavior;
+  say whether the correction was tried on a copy and removed the problem>
+
+<When the finding was reproduced, follow it with "How to reproduce it": the
+command in backticks, the test file from traces/ in a python code block, and
+the result today (the failing assertion's message).>
 
 <For re-audits: resolved and not-verified antecedent tables with the shared
 evidence requirements. Describe the changes and missing verification in
@@ -65,6 +72,25 @@ including what the documentation promises and the material cannot settle;
 whether any code was executed, and what; material missing evidence; deliberate product limits relevant to a decision.
 No twelve-check coverage table or theoretical limits discussion.>
 ```
+
+Phrase the confirmation by what was done, never by method names (no "Lean",
+"model checking", "bound", "conformance", "evidence level"):
+
+- reproduced: "We reproduced it by running the code: a payment that fails
+  and is retried after the invoice is issued stays unapplied."
+- model checked: "We reviewed every combination of up to 6 events —
+  duplicated, out of order or retried — and this sequence breaks it:
+  <steps in plain words>. We did not run the code itself."
+- read only: "Confirmed by reading the code; it was not run" — and, when
+  running it was not possible, why: "it depends on <the external refund
+  service / a database / only the design document>."
+- correction tried: "Applying the correction to a copy made the problem
+  disappear."
+- correction proved: "With the proposed correction, the result is
+  mathematically guaranteed to be the same for any order and any number of
+  redeliveries" — adding, when the code could not be run against that
+  description, that the guarantee covers the described behavior, not the
+  running code.
 
 Each confirmed finding gets exactly one such heading, with its recorded
 severity and label. Test gaps never get a heading of their own: they

@@ -82,6 +82,7 @@ stateDiagram-v2
 - **Evidence**: `webhook.py:9` — `order.payments.append(Payment(amount=event["amount"], event_id=event["id"]))`
 - **Systemic diagnosis**: The handler appends and adds the amount without checking the event id.
 - **Impact and confidence**: Delivering the same event twice doubles total_paid. Confidence high.
+- **Evidence level**: model checked up to 5 steps (`formal/order-status.check.json`): delivering payment 1 twice applies it twice. Not reproduced: the run was read-only.
 - **Recommendation**: Ignore events whose id is already recorded before changing totals.
 
 ### [high] [RISK] A courier failure leaves inventory reserved
@@ -97,6 +98,14 @@ stateDiagram-v2
 | Candidate | Refuting evidence |
 |---|---|
 | deliver writes delivered from any state | `operations.py:52` raises unless the order is shipped |
+
+## Verification artifacts
+
+| Finding | Evidence level | Artifact | Fix |
+|---|---|---|---|
+| A retried payment webhook is counted twice | model checked (5) | `formal/order-status.check.json` | none |
+
+Formal model of M-1 (`formal/order-status.model.json`), bound 5: `payment-once` (I-6) is violated by `payment#1, payment#1`; `refund` writes `refund_pending`, outside the declared states; `in_review` is unreachable.
 
 ## Invariant coverage by tests
 

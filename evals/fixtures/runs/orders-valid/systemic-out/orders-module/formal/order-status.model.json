@@ -1,0 +1,181 @@
+{
+  "schema": "systemic-model/1",
+  "machine": "order",
+  "machine_ref": "M-1",
+  "declared": {
+    "states": [
+      "draft",
+      "pending_payment",
+      "in_review",
+      "paid",
+      "shipped",
+      "delivered",
+      "canceled",
+      "on_hold"
+    ],
+    "initial": "draft",
+    "terminal": [
+      "delivered",
+      "canceled"
+    ],
+    "transitions": [
+      {
+        "operator": "checkout",
+        "from": [
+          "draft"
+        ],
+        "to": "pending_payment",
+        "source": "README.md#Declared state machine"
+      },
+      {
+        "operator": "review",
+        "from": [
+          "pending_payment"
+        ],
+        "to": "in_review",
+        "source": "README.md#Declared state machine"
+      },
+      {
+        "operator": "mark_paid",
+        "from": [
+          "in_review"
+        ],
+        "to": "paid",
+        "source": "README.md#Declared state machine"
+      },
+      {
+        "operator": "ship",
+        "from": [
+          "paid"
+        ],
+        "to": "shipped",
+        "source": "README.md#Declared state machine"
+      },
+      {
+        "operator": "deliver",
+        "from": [
+          "shipped"
+        ],
+        "to": "delivered",
+        "source": "README.md#Declared state machine"
+      },
+      {
+        "operator": "cancel",
+        "from": [
+          "draft",
+          "pending_payment"
+        ],
+        "to": "canceled",
+        "source": "README.md#canceled"
+      },
+      {
+        "operator": "hold",
+        "from": [
+          "draft",
+          "pending_payment",
+          "in_review",
+          "paid",
+          "shipped"
+        ],
+        "to": "on_hold",
+        "source": "README.md#on_hold"
+      }
+    ]
+  },
+  "built": {
+    "states": [
+      "draft",
+      "pending_payment",
+      "in_review",
+      "paid",
+      "shipped",
+      "delivered",
+      "canceled",
+      "on_hold"
+    ],
+    "initial": "draft",
+    "terminal": [
+      "delivered",
+      "canceled"
+    ],
+    "transitions": [
+      {
+        "operator": "checkout",
+        "from": "*",
+        "to": "pending_payment",
+        "source": "operations.py:20",
+        "ref": "T-1"
+      },
+      {
+        "operator": "mark_paid",
+        "from": "*",
+        "to": "paid",
+        "source": "operations.py:25",
+        "ref": "T-2"
+      },
+      {
+        "operator": "cancel",
+        "from": "*",
+        "to": "canceled",
+        "source": "operations.py:30",
+        "ref": "T-3"
+      },
+      {
+        "operator": "hold",
+        "from": "*",
+        "to": "on_hold",
+        "source": "operations.py:34",
+        "ref": "T-4"
+      },
+      {
+        "operator": "refund",
+        "from": "*",
+        "to": "refund_pending",
+        "source": "operations.py:39",
+        "ref": "T-5"
+      },
+      {
+        "operator": "ship",
+        "from": "*",
+        "to": "shipped",
+        "source": "operations.py:43",
+        "ref": "T-6"
+      },
+      {
+        "operator": "deliver",
+        "from": [
+          "shipped"
+        ],
+        "to": "delivered",
+        "guard": "status != shipped raises",
+        "source": "operations.py:51",
+        "ref": "T-7"
+      },
+      {
+        "operator": "payment_webhook",
+        "from": "*",
+        "to": null,
+        "effects": [
+          "payment_recorded"
+        ],
+        "source": "webhook.py:7"
+      }
+    ]
+  },
+  "events": [
+    {
+      "name": "payment",
+      "operator": "payment_webhook",
+      "dedup": "none"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "payment-once",
+      "kind": "effect_once_per_event",
+      "effect": "payment_recorded",
+      "source": "README.md#Business rules 2",
+      "ref": "I-6"
+    }
+  ]
+}

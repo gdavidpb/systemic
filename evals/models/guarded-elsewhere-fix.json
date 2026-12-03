@@ -1,0 +1,179 @@
+{
+  "schema": "systemic-model/1",
+  "machine": "invoice",
+  "declared": {
+    "states": [
+      "draft",
+      "issued",
+      "overdue",
+      "paid",
+      "void"
+    ],
+    "initial": "draft",
+    "terminal": [
+      "void"
+    ],
+    "transitions": [
+      {
+        "operator": "issue",
+        "from": [
+          "draft"
+        ],
+        "to": "issued",
+        "source": "README.md#Declared state machine"
+      },
+      {
+        "operator": "mark_overdue",
+        "from": [
+          "issued"
+        ],
+        "to": "overdue",
+        "source": "README.md#Declared state machine"
+      },
+      {
+        "operator": "void",
+        "from": [
+          "issued",
+          "overdue"
+        ],
+        "to": "void",
+        "source": "README.md#Business rules 3"
+      },
+      {
+        "operator": "pay",
+        "from": [
+          "issued",
+          "overdue"
+        ],
+        "to": "paid",
+        "effects": [
+          "payment"
+        ],
+        "source": "README.md#Business rules 2"
+      },
+      {
+        "operator": "refund",
+        "from": [
+          "paid"
+        ],
+        "to": "issued",
+        "effects": [
+          "refund"
+        ],
+        "source": "README.md#Business rules 5"
+      }
+    ]
+  },
+  "built": {
+    "states": [
+      "draft",
+      "issued",
+      "overdue",
+      "paid",
+      "void"
+    ],
+    "initial": "draft",
+    "terminal": [],
+    "transitions": [
+      {
+        "operator": "issue",
+        "from": [
+          "draft"
+        ],
+        "to": "issued",
+        "guard": "@requires_status(\"draft\")",
+        "source": "operations.py:26"
+      },
+      {
+        "operator": "mark_overdue",
+        "from": [
+          "issued"
+        ],
+        "to": "overdue",
+        "guard": "@requires_status(\"issued\")",
+        "source": "operations.py:31"
+      },
+      {
+        "operator": "void",
+        "from": [
+          "issued",
+          "overdue"
+        ],
+        "to": "void",
+        "guard": "@requires_status(\"issued\", \"overdue\")",
+        "source": "operations.py:36"
+      },
+      {
+        "operator": "pay",
+        "from": [
+          "issued",
+          "overdue"
+        ],
+        "to": "paid",
+        "effects": [
+          "payment"
+        ],
+        "guard": "record_payment status check",
+        "source": "api.py:8"
+      },
+      {
+        "operator": "refund",
+        "from": [
+          "paid"
+        ],
+        "to": "issued",
+        "effects": [
+          "refund"
+        ],
+        "source": "webhooks.py:37"
+      }
+    ]
+  },
+  "events": [
+    {
+      "name": "payment",
+      "operator": "pay",
+      "dedup": "mark_after_success"
+    },
+    {
+      "name": "refund",
+      "operator": "refund",
+      "dedup": "mark_after_success"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "refund-once",
+      "kind": "effect_once_per_event",
+      "effect": "refund",
+      "source": "README.md#Business rules 5"
+    },
+    {
+      "id": "payment-retry",
+      "kind": "retry_applies_after_failure",
+      "event": "payment",
+      "source": "README.md#Business rules 4"
+    },
+    {
+      "id": "refund-only-paid",
+      "kind": "effect_forbidden_from",
+      "effect": "refund",
+      "from": [
+        "draft",
+        "issued",
+        "overdue",
+        "void"
+      ],
+      "source": "README.md#Declared state machine"
+    },
+    {
+      "id": "refunds-covered",
+      "kind": "effect_balance",
+      "weights": {
+        "payment": 1,
+        "refund": -1
+      },
+      "min": 0
+    }
+  ]
+}
